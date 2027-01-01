@@ -17,5 +17,5 @@ Contains some small (but sometimes really useful) scripts for daily work on prog
 |pullRebasePush|A single command for pulling, rebasing and pushing your local commits|
 |recordGource.sh|An complete example command for saving gource output as mp4 file|
 |renameFormats|Replaces all files having a given format with the other given format|
-|showGitDivergence|Run `showGitDivergence [--no-fetch] [directory]` to check repositories recursively, starting in the current directory by default. Use `--no-fetch` to skip branch and tag fetches and compare against the last known upstream refs.|
+|showGitDivergence|Run `showGitDivergence [--no-fetch] [directory]` to check repositories recursively, starting in the current directory by default. Use `--no-fetch` to skip branch and tag fetches and compare against the last known upstream refs. The final summary lists commits behind and ahead for each repository, or `upstream unavailable` if it cannot be compared.|
 |word_freqs.py|Returns the word frequencies of a PDF file|
