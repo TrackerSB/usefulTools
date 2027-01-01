@@ -24,11 +24,13 @@ function checkDirectories {
         else
             echo "Repo: \033[33m$1\033[0m"
             echo "Current branch/tag: \033[33m$branch\033[0m"
-            newTags=$(git fetch --tags -f)
-            if [[ -n "$newTags" ]]; then
-                echo "\033[34m$newTags\033[0m"  # FIXME Print tags nicely
+            if (( fetch )); then
+                newTags=$(git fetch --tags -f)
+                if [[ -n "$newTags" ]]; then
+                    echo "\033[34m$newTags\033[0m"  # FIXME Print tags nicely
+                fi
+                git fetch -q
             fi
-            git fetch -q
             read -rA downupcount <<< "$(git rev-list --count --left-right @{upstream}...HEAD 2>/dev/null)"
             downcount=${downupcount[1]}
             upcount=${downupcount[2]}
@@ -43,13 +45,19 @@ function checkDirectories {
     fi
 }
 
+fetch=1
 rootDir=""
-if [[ $# -gt 0 ]]; then
-    rootDir=$1
-else
-    rootDir=$(pwd)
-fi
-rootDir=$(getAbsPath $rootDir)
+for arg in "$@"; do
+    if [[ "$arg" == "--no-fetch" ]]; then
+        fetch=0
+    elif [[ -z "$rootDir" && -n "$arg" ]]; then
+        rootDir=$arg
+    else
+        print -u2 "Usage: $0 [--no-fetch] [directory]"
+        exit 1
+    fi
+done
+rootDir=$(getAbsPath "${rootDir:-$PWD}")
 if [[ $? == 0 ]]; then
     if [[ "$rootDir" != */$ ]]; then
         rootDir="$rootDir/"
