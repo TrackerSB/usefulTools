@@ -11,15 +11,16 @@ function getAbsPath {
 }
 
 function checkDirectories {
-    cd $1 2>/dev/null
+    local entry branch newTags downcount upcount
+    local -a downupcount
+    cd -- "$1" 2>/dev/null || return 1
 
     if [[ $# -gt 0 ]]; then
         branch=$(git symbolic-ref --short HEAD 2>/dev/null || git describe --tags --always 2>/dev/null)
         if [[ -z "$branch" ]]; then
-            for entry in $(find "$1" -maxdepth 1 -type d 2>/dev/null); do
-                if [[ "$1" != "$entry" ]]; then
-                    checkDirectories "$entry"
-                fi
+            # Include hidden directories and keep paths with spaces intact.
+            for entry in "${1%/}"/*(ND/); do
+                checkDirectories "$entry"
             done
         else
             echo "Repo: \033[33m$1\033[0m"
@@ -31,11 +32,15 @@ function checkDirectories {
                 fi
                 git fetch -q
             fi
-            read -rA downupcount <<< "$(git rev-list --count --left-right @{upstream}...HEAD 2>/dev/null)"
-            downcount=${downupcount[1]}
-            upcount=${downupcount[2]}
-            if [[ $downcount -gt 0 || $upcount -gt 0 ]]; then
-                echo "\033[1;31m↘ ${downupcount[1]} ↗ ${downupcount[2]}\033[0m"
+            if downupcount=($(git rev-list --count --left-right @{upstream}...HEAD 2>/dev/null)); then
+                downcount=${downupcount[1]}
+                upcount=${downupcount[2]}
+                summary+=("$1: $downcount behind, $upcount ahead")
+                if [[ $downcount -gt 0 || $upcount -gt 0 ]]; then
+                    echo "\033[1;31m↘ $downcount ↗ $upcount\033[0m"
+                fi
+            else
+                summary+=("$1: upstream unavailable")
             fi
             echo
         fi
@@ -45,6 +50,7 @@ function checkDirectories {
     fi
 }
 
+typeset -a summary
 fetch=1
 rootDir=""
 for arg in "$@"; do
@@ -59,9 +65,7 @@ for arg in "$@"; do
 done
 rootDir=$(getAbsPath "${rootDir:-$PWD}")
 if [[ $? == 0 ]]; then
-    if [[ "$rootDir" != */$ ]]; then
-        rootDir="$rootDir/"
-    fi
-
     checkDirectories "$rootDir"
+    print "Summary (${#summary}):"
+    print -rl -- "${summary[@]}"
 fi
